@@ -155,6 +155,39 @@ export function inject(cfg: InjectConfig) {
   };
   /** CSS animations follow the same clock */
   const started = new WeakMap<Animation, number>();
+  /** Where the game itself has put or stopped an animation */
+  const sought = new WeakMap<Animation, number>();
+  const A = w.Animation?.prototype as Animation | undefined;
+  const place = A && Object.getOwnPropertyDescriptor(A, 'currentTime');
+  const seek: (this: Animation, t: number) => void = place?.set ?? function (t) { this.currentTime = t; };
+  const stop = A?.pause, go = A?.play, begin = w.Element.prototype.animate;
+  const rate = (a: Animation) => a.playbackRate || 1;
+  /** Taken over: from now on it moves only with the clock. What it ran in real time before that depends on the computer and does not count. */
+  const takeOver = (a: Animation) => {
+    started.set(a, vt - (sought.get(a) ?? 0) / rate(a));
+    stop!.call(a);
+    seek.call(a, sought.get(a) ?? 0);
+  };
+  const forget = (a: Animation) => (started.delete(a), sought.delete(a));
+  if (A && place?.set && stop && go) {
+    Object.defineProperty(A, 'currentTime', { ...place, set(this: Animation, t: number | null) {
+      seek.call(this, t as number);
+      if (typeof t !== 'number') return;
+      sought.set(this, t);
+      if (started.has(this)) started.set(this, vt - t / rate(this));
+    } });
+    A.pause = function () {
+      if (started.has(this)) sought.set(this, (vt - started.get(this)!) * rate(this)), started.delete(this);
+      stop.call(this);
+    };
+    A.play = function () {
+      if (started.has(this) && this.playState === 'paused') return;
+      if (this.playState === 'finished') forget(this);
+      go.call(this);
+      takeOver(this);
+    };
+    if (begin) w.Element.prototype.animate = function (...x: Parameters<Element['animate']>) { const a = begin.apply(this, x); takeOver(a); return a; };
+  }
   const animations = () => {
     const l = document.getAnimations?.() ?? [];
     let ended = false;
@@ -163,17 +196,20 @@ export function inject(cfg: InjectConfig) {
         if (a.playState === 'finished' || a.playState === 'idle') continue;
         if (!started.has(a)) {
           if (a.playState === 'paused') continue;
-          started.set(a, vt - Number(a.currentTime ?? 0));
-          a.pause();
+          takeOver(a);
         }
-        const t = (vt - started.get(a)!) * (a.playbackRate || 1);
+        const t = (vt - started.get(a)!) * rate(a);
         const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
-        if (t >= end) a.finish(), (ended = true);
-        else a.currentTime = t;
+        // Forgotten at its end: played again, it begins from the start
+        if (t >= end) a.finish(), forget(a), (ended = true);
+        else seek.call(a, t);
       } catch { /* an animation without an end cannot be finished */ }
     }
     return ended;
   };
+  // Those of the style sheet are taken over as soon as they show, also before the first step and between two steps
+  for (const e of ['animationstart', 'transitionrun']) document.addEventListener(e, animations, true);
+  (function early() { if (!frame) animations(), real.frame(early); })();
 
   // ---------- What takes real time is waited for, so that it always arrives at the same moment of the game
   const track = <T,>(p: Promise<T>): Promise<T> => { busy++; const done = () => void busy--; p.then(done, done); return p; };

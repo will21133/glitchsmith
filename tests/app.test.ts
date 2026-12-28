@@ -1,5 +1,6 @@
 // The store, the service, the MCP server and the command line, each as it is used.
 import { after, before, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -100,7 +101,7 @@ test('find, repair, check again: gone; lines that move do not matter', async () 
 });
 test('two programs change the records at once and nothing is lost', async () => {
   const id = store.create(game('race', false)).id;
-  const code = `import('${join(ROOT, 'app/store.ts')}').then(({change})=>{for(let i=0;i<20;i++)change(process.argv[1],(g)=>{g.rules.push({name:process.argv[2]+i,expr:'1'})})})`;
+  const code = `import('${pathToFileURL(join(ROOT, 'app/store.ts')).href}').then(({change})=>{for(let i=0;i<20;i++)change(process.argv[1],(g)=>{g.rules.push({name:process.argv[2]+i,expr:'1'})})})`;
   await Promise.all([1, 2, 3].map((n) => new Promise<void>((ok, no) => spawn(process.execPath, ['-e', code, id, String(n)], { env: process.env, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(String(c))) : ok())))));
   assert.equal(store.read(id).rules.length, 60);
   assert.deepEqual(readdirSync(store.dirOf(id)).filter((x) => /lock|tmp/.test(x)), []);

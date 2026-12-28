@@ -89,6 +89,8 @@ document.getElementById('b').addEventListener('animationend',()=>log.push('a'+Ma
 (async()=>{for(let k=0;k<4;k++)await new Promise(r=>setTimeout(r,250));log.push('p'+Math.round(performance.now()-p0))})();
 let f=0;(function r(){f++;requestAnimationFrame(r)})();window.out=()=>({log,n,f,random:Math.random(),day:new Date().toISOString().slice(0,10)})</script>`);
   const g = await Game.open(chrome, { url, seed: 1, size: [1280, 720] });
+  // However long the computer takes before the first step, the animation must not have run ahead
+  await new Promise((r) => setTimeout(r, 700));
   const real = Date.now();
   await g.step(4000);
   assert.ok(Date.now() - real < 3500, 'faster than real time');
@@ -98,6 +100,22 @@ let f=0;(function r(){f++;requestAnimationFrame(r)})();window.out=()=>({log,n,f,
   assert.ok(o.log.some((x: string) => /^a(20|21)$/.test(x)), o.log.join());
   assert.deepEqual([o.n, o.day], [5, '2026-01-05']);
   assert.ok(o.f >= 239 && o.f <= 243, String(o.f));
+});
+test('an animation that the game moves on or plays again keeps its time', async () => {
+  const url = await site('again', `<i id="b" style="position:absolute">x</i><script>
+const log=[];const p0=performance.now();const at=(s)=>log.push(s+Math.round((performance.now()-p0)/100));const b=document.getElementById('b');
+const a=b.animate([{left:0},{left:'90px'}],1000);let n=0;a.onfinish=()=>{at('a');if(++n<2)a.play()};
+const c=b.animate([{top:0},{top:'90px'}],2000);c.currentTime=1500;c.onfinish=()=>at('c');
+const d=b.animate([{opacity:0},{opacity:1}],2000);setTimeout(()=>{d.currentTime=1900},500);d.onfinish=()=>at('d');
+const e=b.animate([{right:0},{right:'9px'}],800);setTimeout(()=>e.pause(),400);setTimeout(()=>e.play(),1400);e.onfinish=()=>at('e');window.out=()=>log</script>`);
+  const g = await Game.open(chrome, { url, seed: 1, size: [1280, 720] });
+  await new Promise((r) => setTimeout(r, 600));
+  await g.step(3000);
+  const o: string[] = await g.call('out()');
+  await g.close();
+  const when = (k: string) => o.filter((x) => x[0] === k).map((x) => Number(x.slice(1)));
+  const near = (l: number[], want: number[]) => l.length === want.length && l.every((x, i) => Math.abs(x - want[i]) <= 1);
+  assert.ok(near(when('a'), [10, 20]) && near(when('c'), [5]) && near(when('d'), [6]) && near(when('e'), [18]), o.join());
 });
 test('what a game may do is no mistake', async () => {
   const url = await site('calm', `<canvas id="c" width="800" height="500"></canvas><script>
