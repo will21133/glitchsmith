@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use Glitchsmith in your work, please cite it as below."
+title: "Glitchsmith: automatic bug finder for web games, with an MCP server"
+type: software
+authors:
+  - alias: will21133
+license: GPL-3.0-or-later
+version: 0.1.0
