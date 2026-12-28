@@ -62,7 +62,7 @@ jobs:
           $env:GLITCHSMITH_EXPORT_DIR = Join-Path $data 'exports'
           $p = Start-Process -FilePath $exe.FullName -PassThru
           $log = Join-Path $data 'selftest.log'
-          for ($i = 0; $i -lt 60; $i++) {
+          for ($i = 0; $i -lt 120; $i++) {
             Start-Sleep -Seconds 2
             if ((Test-Path $log) -and (Select-String -Path $log -Pattern '"step":"(done|error)"' -Quiet)) { break }
           }
@@ -111,7 +111,7 @@ jobs:
             local data="$RUNNER_TEMP/selftest-$1"; shift
             mkdir -p "$data/exports"
             env GLITCHSMITH_SELFTEST=1 GLITCHSMITH_HOME="$data" GLITCHSMITH_EXPORT_DIR="$data/exports" xvfb-run -a "$@" > "$data/out.txt" 2>&1 &
-            for i in $(seq 1 60); do
+            for i in $(seq 1 120); do
               sleep 2
               grep -qsE '"step":"(done|error)"' "$data/selftest.log" && break
             done

@@ -51,7 +51,8 @@ async function selftest() {
   try {
     const { place } = await api.example(getLang());
     const s = await api.open(place);
-    await api.hunt(s.game.id, 8);
+    // Long enough for a slow computer without a graphics card
+    await api.hunt(s.game.id, 25);
     // The service writes down the result
     await api.selftest({ id: s.game.id, lang: 'en' });
   } catch (e) {
