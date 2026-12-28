@@ -209,7 +209,6 @@ export function inject(cfg: InjectConfig) {
   };
   // Those of the style sheet are taken over as soon as they show, also before the first step and between two steps
   for (const e of ['animationstart', 'transitionrun']) document.addEventListener(e, animations, true);
-  (function early() { if (!frame) animations(), real.frame(early); })();
 
   // ---------- What takes real time is waited for, so that it always arrives at the same moment of the game
   const track = <T,>(p: Promise<T>): Promise<T> => { busy++; const done = () => void busy--; p.then(done, done); return p; };
