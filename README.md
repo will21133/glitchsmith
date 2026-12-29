@@ -70,7 +70,7 @@ npm run app        # opens http://127.0.0.1:6188
 npm link           # makes the command "glitchsmith" available
 ```
 
-The game's files are only read. It runs in a hidden browser with an empty profile and without internet, unless you allow it: a robot that presses every button would otherwise fill somebody's leaderboard.
+The game's files are only read. Glitchsmith itself goes online only when you ask it to check for a new version. It runs in a hidden browser with an empty profile and without internet, unless you allow it: a robot that presses every button would otherwise fill somebody's leaderboard.
 
 ## How it was made
 

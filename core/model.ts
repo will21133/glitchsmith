@@ -1,7 +1,7 @@
 // What a run is made of: actions, findings, projects.
 import { z } from 'zod';
 
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.1.2';
 export type Lang = 'en' | 'zh';
 export interface Text { en: string; zh: string }
 export const T = (en: string, zh: string): Text => ({ en, zh });
