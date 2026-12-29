@@ -1,6 +1,7 @@
 // Local service for the interface. Listens on 127.0.0.1 only.
 // - Checks the Host header (DNS rebinding) and the Origin of every request.
 // - Changes must be JSON, which forms of other websites cannot send.
+import { updates } from './update.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -88,8 +89,10 @@ export function makeServer(port: number) {
     });
   const settings = z.strictObject({ name: z.string().trim().min(1).max(120), size: z.tuple([z.number().int().min(320).max(3840), z.number().int().min(240).max(2160)]), network: z.boolean(), rules: z.array(ruleSchema).max(50) }).partial();
 
+  const update = updates('glitchsmith', APP_VERSION, home());
   type Handler = (b: any) => Promise<unknown> | unknown;
   const POST: Record<string, Handler> = {
+    '/api/update': (b) => (typeof b.auto === 'boolean' ? update.setAuto(b.auto) : b.open === true ? (open(update.page), update.get()) : update.check()),
     '/api/open': (b) => { const l = new Lab(String(b.place ?? '')); if (!labs.has(l.id)) labs.set(l.id, l); return state(labs.get(l.id)!); },
     '/api/state': (b) => state(get(b.id)),
     '/api/hunt': (b) => { const s = z.number().min(5).max(7200).parse(b.seconds); if (!browsers().length) throw new UserError('No browser was found.', '没有找到浏览器。'); const l = get(b.id); l.start({ seconds: s }); return state(l); },
@@ -140,6 +143,7 @@ export function makeServer(port: number) {
       const site = req.headers['sec-fetch-site'];
       if (url.pathname.startsWith('/api/') && (site === 'cross-site' || site === 'same-site')) return send(res, 403, { error: 'Forbidden origin' });
       if (req.method === 'GET' || req.method === 'HEAD') {
+        if (url.pathname === '/api/update') return send(res, 200, await update.get());
         if (url.pathname === '/api/info') return send(res, 200, { version: APP_VERSION, desktop: process.env.GLITCHSMITH_DESKTOP === '1', games: list(), browser: browsers().length > 0, download: downloading(), mcp: { command: process.execPath, args: [MCP_ENTRY] } });
         if (url.pathname === '/api/picture') { const p = picture(String(url.searchParams.get('id')), String(url.searchParams.get('name'))); return existsSync(p) ? send(res, 200, readFileSync(p), 'image/jpeg') : send(res, 404, { error: 'No picture' }); }
         if (url.pathname === '/api/live') { const f = labs.get(String(url.searchParams.get('id')))?.hunting?.frame; return f ? send(res, 200, f, 'image/jpeg') : send(res, 404, { error: 'No picture' }); }

@@ -1,3 +1,4 @@
+import { UpdateNote } from './UpdateNote.tsx';
 import { useEffect, useState } from 'react';
 import { Download, FolderOpen, Languages, Plug, X } from 'lucide-react';
 import { api, type Info } from './api.ts';
@@ -107,6 +108,9 @@ export function Home({ info, busy, onOpen, onKnown, onChange }: { info: Info | n
           </section>
         )}
       </main>
+      <footer className="update-foot">
+        <UpdateNote app="Glitchsmith" />
+      </footer>
       {ai && info && <AIDialog info={info} onClose={() => setAi(false)} />}
     </div>
   );
